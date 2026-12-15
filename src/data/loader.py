@@ -1,4 +1,4 @@
-uhfrom pathlib import Path
+from pathlib import Path
 from typing import Union 
 import pandas as pd
 
@@ -49,6 +49,9 @@ def load_transactions(path: PathLike) -> pd.DataFrame:
     try:
         data = pd.read_csv(file_path)
     except pd.errors.EmptyDataError as txt:
-        raise pd.errors.ParserError as exc:
+        raise pd.errors.ParserError(f"Transaction CSV file is empty: {file_path}") from exc
     except pd.errors.ParserError as exc:
-        raise pd.errors.ParseError(f"Failed to parse transaction CSV file:{}")
+        raise pd.errors.ParseError(f"Failed to parse transaction CSV file: {file_path}") from exc
+    except OSError(f"Unable to read transaction dataset at {file_path}: {exc}") from exc
+
+    return data.copy()
