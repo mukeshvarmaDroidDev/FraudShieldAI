@@ -8,5 +8,5 @@ plotly
 streamlit
 joblib
 pytest
-# Optional: xgboost
-# Optional: shap
+xgboost
+shap

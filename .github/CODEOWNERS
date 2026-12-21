@@ -1,0 +1,4 @@
+# Shared files requiring coordinator review before merging to main.
+# See docs/FILE_OWNERSHIP.md for full ownership rules.
+/requirements.txt @mukeshvarmaDroidDev
+/src/contracts/ @mukeshvarmaDroidDev

@@ -1,0 +1,70 @@
+name: Requirements Check
+
+on:
+  pull_request:
+    paths:
+      - "requirements.txt"
+  push:
+    branches:
+      - "**"
+    paths:
+      - "requirements.txt"
+
+jobs:
+  validate-requirements:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate canonical requirements.txt
+        shell: python3 {0}
+        run: |
+          from pathlib import Path
+          import re
+          import sys
+
+          path = Path("requirements.txt")
+          raw = path.read_bytes()
+          errors = []
+
+          if not raw.endswith(b"\n"):
+              errors.append("requirements.txt must end with a trailing newline.")
+
+          text = raw.decode("utf-8")
+          lines = text.splitlines()
+
+          for marker in ("<<<<<<<", "=======", ">>>>>>>"):
+              if any(line.startswith(marker) for line in lines):
+                  errors.append(f"Merge conflict marker '{marker}' found in requirements.txt.")
+
+          seen = {}
+          for idx, line in enumerate(lines, start=1):
+              stripped = line.strip()
+              if not stripped:
+                  continue
+              if stripped.startswith("#"):
+                  if re.search(r"\b(xgboost|shap)\b", stripped, re.IGNORECASE):
+                      errors.append(
+                          f"Line {idx}: '{stripped}' should be enabled directly, not commented out."
+                      )
+                  continue
+              pkg = re.split(r"[<>=!~;\[]", stripped, maxsplit=1)[0].strip().lower()
+              if pkg in seen:
+                  errors.append(
+                      f"Line {idx}: duplicate dependency '{pkg}' (already defined on line {seen[pkg]})."
+                  )
+              else:
+                  seen[pkg] = idx
+
+          for required in ("xgboost", "shap"):
+              if required not in seen:
+                  errors.append(f"Required dependency '{required}' must be listed in requirements.txt.")
+
+          if errors:
+              print("requirements.txt validation failed:")
+              for err in errors:
+                  print(f"  - {err}")
+              sys.exit(1)
+
+          print(f"OK: requirements.txt validated ({len(seen)} unique packages, xgboost & shap enabled).")
